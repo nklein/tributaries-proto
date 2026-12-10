@@ -31,6 +31,7 @@ message Upstream {
   // gRPC target serving StreamService.
   string data_endpoint = 1;
   string instance_id = 2;
+  // specification of the data_endpoint's output port
   Port port = 3;
 }
 

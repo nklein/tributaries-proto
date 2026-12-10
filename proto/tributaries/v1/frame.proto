@@ -8,7 +8,7 @@ import "google/protobuf/timestamp.proto";
 import "tributaries/v1/port.proto";
 
 message Entry {
-  Key a = 1 [(buf.validate.field).required = true];
+  Key key = 1 [(buf.validate.field).required = true];
   // Exactly PortType.dimension values.
   repeated double values = 2;
 }
@@ -25,9 +25,15 @@ message PairedEntry {
 }
 
 message PairedEntryList {
-  repeated PairedEntry entries = 1;
-}
+  bool symmetric = 1;
+  repeated PairedEntry entries = 2;
 
+  option (buf.validate.message).cel = {
+    id: "symmetric_pairs_ordered",
+    message: "symmetric pairs must have a.value < b.value",
+    expression: "!this.symmetric || this.entries.all(e, e.a.value < e.b.value)"
+  };
+}
 
 // A complete snapshot of a stream at one instant.
 //
@@ -41,6 +47,7 @@ message Frame {
   uint64 seq = 1;
   google.protobuf.Timestamp time = 2;
   oneof payload {
+    option (buf.validate.oneof).required = true;
     EntryList entries = 3;
     PairedEntryList paired_entries = 4;
   }

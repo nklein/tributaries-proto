@@ -13,22 +13,22 @@ enum KeyKind {
   // Each entry belongs to an unordered pair of things, e.g. the distance
   // between two people.
   KEY_KIND_PAIR_SYMMETRIC = 2;
-  // Each entry belongs to an ordered pair of things, e.g. the distance
-  // between two people.
+  // Each entry belongs to an ordered pair of things, e.g. the influence
+  // one person has on another.
   KEY_KIND_PAIR_ASYMMETRIC = 3;
 }
 
 // The type of every entry on a port.
 message PortType {
-  KeyKind key_kind = 1;
+  KeyKind key_kind = 1 [(buf.validate.field).enum = { defined_only: true, not_in: [0] }];
   // Number of values per entry: 1 = float1, 2 = float2, 3 = float3, ...
-  uint32 dimension = 2;
+  uint32 dimension = 2 [(buf.validate.field).uint32 = { gte: 1, lte: 16 }];
 }
 
 // Identifies one entry within a stream. IDs are stable for as long as the
 // thing they name exists: a tracked person keeps the same ID while in view.
 message Key {
-  string value = 1;
+  string value = 1 [(buf.validate.field).string.min_len = 1];
 }
 
 // A count range. An absent max means unbounded ("*").

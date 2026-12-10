@@ -1,6 +1,6 @@
 # tributaries-proto
 
-Protocol definitions for **Tributaries**: small, independent programs that pass streams of numbers to one another. Cameras feed adapters, adapters feed models, and models feed audio and visual renderers.
+Protocol definitions for **Tributaries**: small, independent programs that pass streams of numbers to one another. Cameras feed models, and models feed audio and visual renderers. Adapters bridge the gaps.
 
 This repository holds only the spec. Write a component in any language with gRPC support, generate code from these `.proto` files, and it can be wired to every other Tributaries component.
 
@@ -27,10 +27,10 @@ No separate add or remove messages exist, so a dropped frame can never leave a s
 
 The `PortType` declares what the entries look like:
 
-- `key_kind`: `SINGLE` (one ID per entry, such as a person), `PAIR_SYMMETRIC` (two IDs per entry where only one of (a,b) and (b,a) will be in the frame, such as distance between people), or `PAIR_ASYMMETRIC` (two IDs per. entry where both (a,b) and (b,a) will be in the frame, such as the influence of one on another).
+- `key_kind`: `SINGLE` (one ID per entry, such as a person), `PAIR_SYMMETRIC` (two IDs per entry where each unordered pair (a,b) appears once), such as distance between people), or `PAIR_ASYMMETRIC` (two IDs per entry where both (a,b) and (b,a) will be in the frame, such as the influence of one on another).
 - `dimension`: the number of values per entry, such as 1, 2, or 3.
 
-The `KEY_KIND_SINGLE` indicates the entries will by `Entry` values which contain a `Key` and a list of values.
+The `KEY_KIND_SINGLE` indicates the entries will be `Entry` values which contain a `Key` and a list of values.
 The `KEY_KIND_PAIR_*` types indicate the entries will be `PairedEntry` values which contain two `Key` values
 and a list of data values.
 
@@ -63,7 +63,8 @@ A factory describes its component with `FactoryInfo`:
 - `input` and `output` ports: each with a `PortType`, plus bounds on how many entries per frame it can handle.
 - `upstreams`: how many upstream instances it can connect to. This is usually one, more for a collator, and zero for a source.
 
-`Bounds` with no `max` and missing `max_instances` means unbounded (`*`).
+`Bounds` with no `max` means unbounded (`*`).
+Similarly, a missing `max_instances` means unbounded (`*`).
 
 ### Lifecycle
 

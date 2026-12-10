@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package tributaries.v1;
 
+import "buf/validate/validate.proto";
+
 import "tributaries/v1/port.proto";
 
 // What a factory makes. Sent once, when the factory registers.
@@ -19,7 +21,7 @@ message FactoryInfo {
   string description = 2;
 
   // How many instances may exist at once.
-  optional uint32 max_instances = 3;
+  optional uint32 max_instances = 3 [(buf.validate.field).uint32.gt = 0];
 
   // Absent for sources, such as a camera.
   Port input = 4;
