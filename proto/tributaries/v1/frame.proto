@@ -4,39 +4,29 @@ package tributaries.v1;
 
 import "google/protobuf/timestamp.proto";
 
-// How entries in a stream are keyed.
-enum KeyKind {
-  KEY_KIND_UNSPECIFIED = 0;
-  // Each entry belongs to one thing, e.g. one tracked person.
-  KEY_KIND_SINGLE = 1;
-  // Each entry belongs to an ordered pair of things, e.g. the distance
-  // between two people.
-  KEY_KIND_PAIR = 2;
-}
-
-// The type of every entry on a port.
-message PortType {
-  KeyKind key_kind = 1;
-  // Number of values per entry: 1 = float1, 2 = float2, 3 = float3, ...
-  uint32 dimension = 2;
-  // Only meaningful for KEY_KIND_PAIR. When true, (a, b) and (b, a) mean the
-  // same thing, and producers SHOULD send each unordered pair once, with a < b.
-  bool symmetric = 3;
-}
-
-// Identifies one entry within a stream. IDs are stable for as long as the
-// thing they name exists: a tracked person keeps the same ID while in view.
-message Key {
-  string a = 1;
-  // Set only for KEY_KIND_PAIR.
-  string b = 2;
-}
+import "tributaries/v1/port.proto";
 
 message Entry {
   Key key = 1;
   // Exactly PortType.dimension values.
   repeated double values = 2;
 }
+
+message EntryList {
+  repeated Entry entries = 1;
+}
+
+message PairedEntry {
+  Key a = 1;
+  Key b = 2;
+  // Exactly PortType.dimension values.
+  repeated double values = 3;
+}
+
+message PairedEntryList {
+  repeated PairedEntry entries = 1;
+}
+
 
 // A complete snapshot of a stream at one instant.
 //
@@ -49,5 +39,8 @@ message Frame {
   // dropped, which is allowed; consumers only need the latest frame.
   uint64 seq = 1;
   google.protobuf.Timestamp time = 2;
-  repeated Entry entries = 3;
+  oneof payload {
+    EntryList entries = 3;
+    PairedEntryList paired_entries = 4;
+  }
 }

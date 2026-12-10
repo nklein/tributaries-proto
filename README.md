@@ -18,26 +18,30 @@ There is no special multicaster. Any number of subscribers can read from one out
 
 ## Frames
 
-A component outputs a stream of `Frame`s. Each frame is a **complete snapshot**: it lists every entry that exists right now. This combines TUIO's "alive" and "set" messages ([TUIO](https://tuio.org/)):
+A component outputs a stream of `Frame`s. Each frame is a **complete snapshot**: it lists every entry that exists right now. If you are familiar with TUIO, this combines its "alive" and "set" messages ([TUIO](https://tuio.org/)):
 
 - An ID in this frame but not in the previous one has **appeared**, for example when a person walks into view.
 - An ID in the previous frame but missing from this one has **disappeared**.
 
 No separate add or remove messages exist, so a dropped frame can never leave a stale entry behind. A component that wants add and remove events computes them by comparing consecutive frames.
 
-Each `Entry` has a `Key` and a list of values. The `PortType` declares what the entries look like:
+The `PortType` declares what the entries look like:
 
-- `key_kind`: `SINGLE` (one ID per entry, such as a person) or `PAIR` (two IDs per entry, such as the distance between two people).
+- `key_kind`: `SINGLE` (one ID per entry, such as a person), `PAIR_SYMMETRIC` (two IDs per entry where only one of (a,b) and (b,a) will be in the frame, such as distance between people), or `PAIR_ASYMMETRIC` (two IDs per. entry where both (a,b) and (b,a) will be in the frame, such as the influence of one on another).
 - `dimension`: the number of values per entry, such as 1, 2, or 3.
-- `symmetric`: for pairs, whether `(a, b)` and `(b, a)` mean the same thing.
+
+The `KEY_KIND_SINGLE` indicates the entries will by `Entry` values which contain a `Key` and a list of values.
+The `KEY_KIND_PAIR_*` types indicate the entries will be `PairedEntry` values which contain two `Key` values
+and a list of data values.
+
 
 For example, this is one possible camera-to-sound chain:
 
 ```
-camera            SINGLE, dim 2   (x, y) per person
-  → distances     PAIR,   dim 1   symmetric
-  → weights       PAIR,   dim 1   K / (d² + ε²)
-  → Kuramoto      SINGLE, dim 1   phase per person
+camera            SINGLE,           dim 2   (x, y) per person
+  → distances     PAIR_SYMMETRIC,   dim 1   d² = (x₁-x₂)² + (y₁-y₂)²
+  → weights       PAIR_SYMMETRIC,   dim 1   K / (d² + ε²)
+  → Kuramoto      SINGLE,           dim 1   phase per person
   → sonifier
 ```
 
@@ -55,16 +59,16 @@ Values are `double`s. A component has at most one input type and one output type
 A factory describes its component with `FactoryInfo`:
 
 - `name` and `description`.
-- `instances`: how many may exist at once.
+- `max_instances`: maximum number of instances that may exist at once.
 - `input` and `output` ports: each with a `PortType`, plus bounds on how many entries per frame it can handle.
 - `upstreams`: how many upstream instances it can connect to. This is usually one, more for a collator, and zero for a source.
 
-`Bounds` with no `max` means unbounded (`*`).
+`Bounds` with no `max` and missing `max_instances` means unbounded (`*`).
 
 ### Lifecycle
 
 1. The control plane starts, and each factory calls `RegisterFactory` with its `FactoryInfo` and endpoint.
-2. The control plane calls `CreateInstance` and receives the instance's control and data endpoints.
+2. The control plane calls `CreateInstance` on a factory and receives the instance's control and data endpoints.
 3. The control plane calls `Connect` on the instance with its upstreams' data endpoints. The instance then calls `Subscribe` on each upstream.
 4. `Start`, `Pause`, and `Reset` control the instance while it runs. `Reset` clears internal state, such as oscillator phases, without changing whether the instance is running.
 5. `Exit` shuts the instance down.

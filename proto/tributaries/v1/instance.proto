@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package tributaries.v1;
 
+import "tributaries/v1/port.proto";
+
 // Served for each instance. The control plane calls it.
 service InstanceService {
   // Begin or resume consuming and producing frames.
@@ -29,6 +31,7 @@ message Upstream {
   // gRPC target serving StreamService.
   string data_endpoint = 1;
   string instance_id = 2;
+  Port port = 3;
 }
 
 message StartRequest {
