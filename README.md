@@ -1,6 +1,6 @@
 # tributaries-proto
 
-Protocol definitions for **Tributaries**: small, independent programs that pass streams of numbers to one another. Cameras feed models, and models feed audio and visual renderers. Adapters bridge the gaps.
+Protocol definitions for **Tributaries**: small, independent programs that pass streams of numbers to one another. Cameras feed models and models feed audio and visual renderers. Adapters bridge the gaps.
 
 This repository holds only the spec. Write a component in any language with gRPC support, generate code from these `.proto` files, and it can be wired to every other Tributaries component.
 
@@ -102,6 +102,10 @@ protoc -I third_party/tributaries-proto/proto ...
 ```
 
 Clone with `--recurse-submodules`, and run `git submodule update --remote` to move to a newer spec ([Pro Git: Submodules](https://git-scm.com/book/en/v2/Git-Tools-Submodules)).
+
+### Building with an AI coding agent
+
+Copy [`templates/component/CLAUDE.md`](templates/component/CLAUDE.md) into the root of your component's repository. It tells the agent what services to implement, and how to handle frames and concurrency.
 
 ### Browsers
 
