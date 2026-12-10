@@ -35,6 +35,12 @@ message FactoryInfo {
   // take exactly one; a collator takes several and merges their entries.
   // If absent, exactly one when input is present, and zero otherwise.
   Bounds upstreams = 6;
+
+  // Optional JSON Schema (as a JSON document) describing the configuration
+  // that InstanceService.Configure accepts. A UI may use it to build editors,
+  // such as sliders for bounded numbers. Absent if the component has no
+  // configuration or doesn't describe it.
+  optional string configuration_schema = 7;
 }
 
 // Served by each factory process. The control plane calls it.

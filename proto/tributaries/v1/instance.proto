@@ -15,6 +15,11 @@ service InstanceService {
   // Replace this instance's upstream connections.
   rpc Connect(ConnectRequest) returns (ConnectResponse);
   rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  // Return the current configuration, including any defaults in effect.
+  rpc GetConfiguration(GetConfigurationRequest) returns (GetConfigurationResponse);
+  // Replace the entire configuration. Allowed in any run state except
+  // exiting; takes effect as soon as possible, including while running.
+  rpc Configure(ConfigureRequest) returns (ConfigureResponse);
   // Shut down. The instance stops serving after responding.
   rpc Exit(ExitRequest) returns (ExitResponse);
 }
@@ -78,3 +83,21 @@ message ExitRequest {
 }
 
 message ExitResponse {}
+
+message GetConfigurationRequest {
+  string instance_id = 1;
+}
+
+message GetConfigurationResponse {
+  // A JSON object.
+  string configuration = 1;
+}
+
+message ConfigureRequest {
+  string instance_id = 1;
+  // A JSON object that replaces the whole current configuration. Fields it
+  // omits revert to their defaults.
+  string configuration = 2;
+}
+
+message ConfigureResponse {}

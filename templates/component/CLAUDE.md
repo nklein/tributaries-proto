@@ -34,6 +34,9 @@ A component has three gRPC services to serve and one to call.
 - **States:** an instance starts `PAUSED`. `Start` sets it to `RUNNING`, `Pause` sets it back to `PAUSED`, and `Exit` sets it to `EXITING` and then removes it. Calls that don't change the state, such as `Start` while running, succeed and do nothing.
 - **`Reset`** clears internal state (for example, oscillator phases or filter history) without changing the run state.
 - **`Connect`** replaces the *entire* upstream list. Cancel subscriptions to upstreams that are no longer listed, and subscribe to new ones. An empty list disconnects. Reject a list whose length is outside the `upstreams` bounds, or whose `Upstream.port` doesn't match this component's `input` port, with `INVALID_ARGUMENT`.
+- **`Configure`** takes a JSON object that replaces the *entire* configuration; omitted fields revert to defaults. Accept it in any state except `EXITING`, and apply it while running without restarting, such as at the start of the next compute step. Parse and validate it before changing anything; reject invalid JSON, or configuration that fails the component's own schema, with `INVALID_ARGUMENT`, leaving the old configuration in place.
+- **`GetConfiguration`** returns the configuration in effect, as a JSON object with defaults filled in, so that a UI can show it and send it back edited.
+- **`configuration_schema`:** if the component has settings, publish a JSON Schema for them in `FactoryInfo`, with `minimum`, `maximum`, `enum`, `default`, and `description` where they apply. Keep it in sync with what `Configure` accepts.
 - **`Exit`** responds first, then ends the instance's subscriber streams, cancels its upstream subscriptions, and frees its resources.
 - **`max_instances`:** refuse a `CreateInstance` that would exceed it with `RESOURCE_EXHAUSTED`.
 - **While paused:** emit no frames. Keep upstream subscriptions open, and keep only the latest input frame, so that work resumes on fresh data.
@@ -60,7 +63,7 @@ Use this language's idiomatic tools (threads, tasks, goroutines, async, actors, 
 - **Compute.** The model or adapter loop reads the latest input or inputs, steps forward, and publishes one output frame. It must never wait on the network. A model with its own time step, such as an ODE integrator, runs on its own clock and uses whatever input is latest. A pure adapter may instead run once per new input frame.
 - **Outputs.** Give each subscriber its own **single-slot "latest" holder** and its own sending task. Publishing a frame overwrites every subscriber's slot and returns immediately. Each sending task sends whatever is in its slot when the previous send finishes. A slow subscriber skips frames and never slows the compute loop or other subscribers.
 - **No unbounded buffers anywhere.** If a buffer can grow, it is a bug.
-- Control RPCs (`Start`, `Pause`, `Reset`, `Connect`, `Exit`) must return promptly. Signal the compute loop; don't wait for it to finish a step.
+- Control RPCs (`Start`, `Pause`, `Reset`, `Connect`, `Configure`, `Exit`) must return promptly. Signal the compute loop; don't wait for it to finish a step.
 - Use gRPC's non-blocking or async APIs where the language has them. Where it doesn't, isolate blocking calls in their own threads so they can only stall themselves.
 
 ## Errors
@@ -72,4 +75,4 @@ Use standard gRPC status codes: `NOT_FOUND` for an unknown `instance_id`, `INVAL
 - The component registers with a control plane, and `Describe` returns accurate ports and bounds.
 - Two subscribers, one of them artificially slow, both receive frames, and the fast one isn't slowed down.
 - Entities appear and disappear correctly when IDs come and go, including the transition to an empty frame.
-- `Pause`, `Start`, `Reset`, `Connect` (including rewiring while running), and `Exit` behave as described above.
+- `Pause`, `Start`, `Reset`, `Connect` (including rewiring while running), `Configure` (including while running), and `Exit` behave as described above.
