@@ -53,7 +53,7 @@ Values are `double`s. A component has at most one input type and one output type
 |---|---|---|---|
 | `RegistryService` | control plane | factories | Factories announce themselves at startup. |
 | `FactoryService` | each factory | control plane | Describe what it makes, and create instances. |
-| `InstanceService` | each instance | control plane | Start, pause, reset, connect, report status, and exit. |
+| `InstanceService` | each instance | control plane | Start, pause, reset, connect, configure, report status, and exit. |
 | `StreamService` | each instance with output | downstream instances | `Subscribe` returns a server stream of frames. |
 
 A factory describes its component with `FactoryInfo`:
@@ -62,6 +62,7 @@ A factory describes its component with `FactoryInfo`:
 - `max_instances`: maximum number of instances that may exist at once.
 - `input` and `output` ports: each with a `PortType`, plus bounds on how many entries per frame it can handle.
 - `upstreams`: how many upstream instances it can connect to. This is usually one, more for a collator, and zero for a source.
+- `configuration_schema`: an optional [JSON Schema](https://json-schema.org/) for the instance's configuration.
 
 `Bounds` with no `max` means unbounded (`*`).
 Similarly, a missing `max_instances` means unbounded (`*`).
@@ -76,7 +77,12 @@ A gRPC server routes calls by service name, so one port can serve only one `Fact
 2. The control plane calls `CreateInstance` on a factory, naming it with `factory_name`, and receives the instance's control and data endpoints.
 3. The control plane calls `Connect` on the instance with its upstreams' data endpoints. The instance then calls `Subscribe` on each upstream.
 4. `Start`, `Pause`, and `Reset` control the instance while it runs. `Reset` clears internal state, such as oscillator phases, without changing whether the instance is running.
-5. `Exit` shuts the instance down.
+5. `Configure` replaces an instance's configuration, even while it runs, and `GetConfiguration` reads it back.
+6. `Exit` shuts the instance down.
+
+### Configuration
+
+An instance's configuration is a JSON object, such as an adapter's scaling weights or a model's coupling constant. `Configure` always replaces the whole configuration; fields it leaves out return to their defaults. A factory may publish a JSON Schema for it in `FactoryInfo.configuration_schema`, so the control panel can offer sliders and drop-downs.
 
 ### Slow consumers
 
@@ -117,7 +123,6 @@ Browsers can't speak plain gRPC. The Connect protocol serves the same services t
 
 ## Not yet specified
 
-- Adapter parameters, such as scaling weights, that a UI could display as sliders.
 - Health checks or heartbeats, so the control plane notices when a factory or instance disappears.
 
 ## References
