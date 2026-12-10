@@ -2,12 +2,13 @@ syntax = "proto3";
 
 package tributaries.v1;
 
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 
 import "tributaries/v1/port.proto";
 
 message Entry {
-  Key key = 1;
+  Key a = 1 [(buf.validate.field).required = true];
   // Exactly PortType.dimension values.
   repeated double values = 2;
 }
@@ -17,8 +18,8 @@ message EntryList {
 }
 
 message PairedEntry {
-  Key a = 1;
-  Key b = 2;
+  Key a = 1 [(buf.validate.field).required = true];
+  Key b = 2 [(buf.validate.field).required = true];
   // Exactly PortType.dimension values.
   repeated double values = 3;
 }

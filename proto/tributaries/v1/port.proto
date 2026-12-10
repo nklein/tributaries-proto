@@ -3,6 +3,8 @@ syntax = "proto3";
 
 package tributaries.v1;
 
+import "buf/validate/validate.proto";
+
 // How entries in a stream are keyed.
 enum KeyKind {
   KEY_KIND_UNSPECIFIED = 0;
@@ -33,6 +35,12 @@ message Key {
 message Bounds {
   uint32 min = 1;
   optional uint32 max = 2;
+
+  option (buf.validate.message).cel = {
+    id: "min_lte_max",
+    message: "max, if specified, must be such that min <= max",
+    expression: "!has(this.max) || this.min <= this.max"
+  };
 }
 
 // One side of a component: what type of entries it takes or makes, and how
