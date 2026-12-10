@@ -1,0 +1,51 @@
+
+syntax = "proto3";
+
+package tributaries.v1;
+
+import "buf/validate/validate.proto";
+
+// How entries in a stream are keyed.
+enum KeyKind {
+  KEY_KIND_UNSPECIFIED = 0;
+  // Each entry belongs to one thing, e.g. one tracked person.
+  KEY_KIND_SINGLE = 1;
+  // Each entry belongs to an unordered pair of things, e.g. the distance
+  // between two people.
+  KEY_KIND_PAIR_SYMMETRIC = 2;
+  // Each entry belongs to an ordered pair of things, e.g. the influence
+  // one person has on another.
+  KEY_KIND_PAIR_ASYMMETRIC = 3;
+}
+
+// The type of every entry on a port.
+message PortType {
+  KeyKind key_kind = 1 [(buf.validate.field).enum = { defined_only: true, not_in: [0] }];
+  // Number of values per entry: 1 = float1, 2 = float2, 3 = float3, ...
+  uint32 dimension = 2 [(buf.validate.field).uint32 = { gte: 1, lte: 16 }];
+}
+
+// Identifies one entry within a stream. IDs are stable for as long as the
+// thing they name exists: a tracked person keeps the same ID while in view.
+message Key {
+  string value = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// A count range. An absent max means unbounded ("*").
+message Bounds {
+  uint32 min = 1;
+  optional uint32 max = 2;
+
+  option (buf.validate.message).cel = {
+    id: "min_lte_max",
+    message: "max, if specified, must be such that min <= max",
+    expression: "!has(this.max) || this.min <= this.max"
+  };
+}
+
+// One side of a component: what type of entries it takes or makes, and how
+// many entries per frame it can handle.
+message Port {
+  PortType type = 1;
+  Bounds entries = 2;
+}

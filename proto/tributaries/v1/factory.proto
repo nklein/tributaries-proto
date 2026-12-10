@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package tributaries.v1;
+
+import "buf/validate/validate.proto";
+
+import "tributaries/v1/port.proto";
+
+// What a factory makes. Sent once, when the factory registers.
+message FactoryInfo {
+  // Human-readable information about what this factory creates
+  // The description tells what an instance made by this factory does.
+  // For example, the name may be "Lorenz model" with a description:
+  //
+  //    Model accepts parameters on input for the \sigma, \rho, and
+  //    \beta parameters for a Lorenz system of differential equations.
+  //
+  //    https://en.wikipedia.org/wiki/Lorenz_system
+  //
+  string name = 1;
+  string description = 2;
+
+  // How many instances may exist at once.
+  optional uint32 max_instances = 3 [(buf.validate.field).uint32.gt = 0];
+
+  // Absent for sources, such as a camera.
+  Port input = 4;
+
+  // Absent for sinks, such as a renderer.
+  Port output = 5;
+
+  // How many upstream instances an instance may connect to. Most components
+  // take exactly one; a collator takes several and merges their entries.
+  // If absent, exactly one when input is present, and zero otherwise.
+  Bounds upstreams = 6;
+}
+
+// Served by each factory. The control plane calls it.
+service FactoryService {
+  rpc Describe(DescribeRequest) returns (DescribeResponse);
+  rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
+}
+
+message DescribeRequest {}
+
+message DescribeResponse {
+  FactoryInfo info = 1;
+}
+
+message CreateInstanceRequest {}
+
+message CreateInstanceResponse {
+  string instance_id = 1;
+  // gRPC target ("host:port") serving InstanceService for this instance.
+  string control_endpoint = 2;
+  // gRPC target serving StreamService. Empty for sinks. May equal
+  // control_endpoint.
+  string data_endpoint = 3;
+}

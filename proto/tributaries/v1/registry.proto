@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package tributaries.v1;
+
+import "tributaries/v1/factory.proto";
+
+// Served by the control plane. Factories call it when they start and stop.
+service RegistryService {
+  rpc RegisterFactory(RegisterFactoryRequest) returns (RegisterFactoryResponse);
+  rpc UnregisterFactory(UnregisterFactoryRequest) returns (UnregisterFactoryResponse);
+}
+
+message RegisterFactoryRequest {
+  FactoryInfo info = 1;
+  // gRPC target serving FactoryService.
+  string factory_endpoint = 2;
+}
+
+message RegisterFactoryResponse {
+  string factory_id = 1;
+}
+
+message UnregisterFactoryRequest {
+  string factory_id = 1;
+}
+
+message UnregisterFactoryResponse {}

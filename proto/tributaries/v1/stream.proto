@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package tributaries.v1;
+
+import "tributaries/v1/frame.proto";
+
+// The data plane. Every instance with an output serves this service.
+// Multicast is simply several subscribers to the same instance.
+service StreamService {
+  // Streams output frames until the subscriber disconnects or the instance
+  // exits. A server MAY skip frames for a slow subscriber, sending the latest
+  // frame instead of queueing old ones.
+  rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
+}
+
+message SubscribeRequest {
+  // The instance to subscribe to, for servers hosting several instances.
+  string instance_id = 1;
+}
+
+message SubscribeResponse {
+  Frame frame = 1;
+}
