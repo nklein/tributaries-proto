@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package tributaries.v1;
+
+// Served for each instance. The control plane calls it.
+service InstanceService {
+  // Begin or resume consuming and producing frames.
+  rpc Start(StartRequest) returns (StartResponse);
+  // Stop producing frames but keep internal state.
+  rpc Pause(PauseRequest) returns (PauseResponse);
+  // Clear internal state, e.g. oscillator phases. Does not change run state.
+  rpc Reset(ResetRequest) returns (ResetResponse);
+  // Replace this instance's upstream connections.
+  rpc Connect(ConnectRequest) returns (ConnectResponse);
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  // Shut down. The instance stops serving after responding.
+  rpc Exit(ExitRequest) returns (ExitResponse);
+}
+
+enum RunState {
+  RUN_STATE_UNSPECIFIED = 0;
+  // Created or paused.
+  RUN_STATE_PAUSED = 1;
+  RUN_STATE_RUNNING = 2;
+  RUN_STATE_EXITING = 3;
+}
+
+message Upstream {
+  // gRPC target serving StreamService.
+  string data_endpoint = 1;
+  string instance_id = 2;
+}
+
+message StartRequest {
+  string instance_id = 1;
+}
+
+message StartResponse {}
+
+message PauseRequest {
+  string instance_id = 1;
+}
+
+message PauseResponse {}
+
+message ResetRequest {
+  string instance_id = 1;
+}
+
+message ResetResponse {}
+
+message ConnectRequest {
+  string instance_id = 1;
+  // The full new set of upstreams; an empty list disconnects. Its length must
+  // fall within the factory's upstreams bounds.
+  repeated Upstream upstreams = 2;
+}
+
+message ConnectResponse {}
+
+message GetStatusRequest {
+  string instance_id = 1;
+}
+
+message GetStatusResponse {
+  RunState state = 1;
+  repeated Upstream upstreams = 2;
+  // Entries in the most recent output frame.
+  uint32 entry_count = 3;
+}
+
+message ExitRequest {
+  string instance_id = 1;
+}
+
+message ExitResponse {}
