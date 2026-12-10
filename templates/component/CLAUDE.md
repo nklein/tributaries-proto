@@ -8,20 +8,22 @@ The `.proto` files and their comments are the source of truth. If anything here 
 
 A component has three gRPC services to serve and one to call.
 
-1. **`FactoryService`** (serve one per process)
-   - `Describe` returns this component's `FactoryInfo`: name, description, `max_instances` (omit for unbounded), `input` port (omit for sources), `output` port (omit for sinks), and `upstreams` bounds (omit for the default: one if there is an input, zero otherwise).
+1. **`FactoryService`** (serve one per port)
+   - A process may host several factories, such as a library of adapter types, behind one `FactoryService`. Every request carries `factory_name`, matching a `FactoryInfo.name`. Route by it, and answer unknown names with `NOT_FOUND`. Even a process with one factory must check it.
+   - Factory names must be unique within the process.
+   - `Describe` returns the named factory's `FactoryInfo`: name, description, `max_instances` (omit for unbounded), `input` port (omit for sources), `output` port (omit for sinks), and `upstreams` bounds (omit for the default: one if there is an input, zero otherwise).
    - `CreateInstance` creates an instance in the paused state and returns its `instance_id`, `control_endpoint`, and `data_endpoint` (empty for sinks).
 
 2. **Registration** (call, don't serve)
-   - At startup, after `FactoryService` is listening, call `RegistryService.RegisterFactory` on the control plane with the `FactoryInfo` and this process's factory endpoint. Keep the returned `factory_id`.
-   - On clean shutdown, call `UnregisterFactory`, then exit every instance.
+   - At startup, after `FactoryService` is listening, call `RegistryService.RegisterFactory` on the control plane once per factory, each with its own `FactoryInfo` and the same factory endpoint. Keep each returned `factory_id`.
+   - On clean shutdown, call `UnregisterFactory` for each factory, then exit every instance.
    - Take the control plane's endpoint as configuration, such as a command-line flag or an environment variable. Don't hard-code it.
 
 3. **`InstanceService`** (serve)
    Choose one layout and keep it consistent:
    - **Shared:** one server for all instances, routing each call by `instance_id`. `control_endpoint` is the same for every instance.
    - **Per instance:** one server (one port) per instance, each with its own `control_endpoint`.
-   Either way, check `instance_id` on every call, and answer unknown IDs with `NOT_FOUND`.
+   Instance IDs must be unique across every factory that shares the endpoint. Either way, check `instance_id` on every call, and answer unknown IDs with `NOT_FOUND`.
 
 4. **`StreamService`** (serve, if the component has an output)
    - `Subscribe` streams this instance's output frames to one subscriber until it disconnects or the instance exits. Any number of subscribers may be connected at once.

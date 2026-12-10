@@ -12,7 +12,9 @@ service RegistryService {
 
 message RegisterFactoryRequest {
   FactoryInfo info = 1;
-  // gRPC target serving FactoryService.
+  // gRPC target serving FactoryService. Several factories may register the
+  // same endpoint; FactoryService requests tell them apart by
+  // FactoryInfo.name.
   string factory_endpoint = 2;
 }
 

@@ -66,10 +66,14 @@ A factory describes its component with `FactoryInfo`:
 `Bounds` with no `max` means unbounded (`*`).
 Similarly, a missing `max_instances` means unbounded (`*`).
 
+### Hosting several factories in one process
+
+A gRPC server routes calls by service name, so one port can serve only one `FactoryService`. To host several component types on one port, such as a library of adapters, that single `FactoryService` serves all of them. Every `Describe` and `CreateInstance` request carries a `factory_name`, which matches the `FactoryInfo.name` of the factory it's for. Each factory still registers separately, with the same `factory_endpoint`. Names must therefore be unique per endpoint, and instance IDs must be unique across every factory that shares an endpoint.
+
 ### Lifecycle
 
-1. The control plane starts, and each factory calls `RegisterFactory` with its `FactoryInfo` and endpoint.
-2. The control plane calls `CreateInstance` on a factory and receives the instance's control and data endpoints.
+1. The control plane starts, and each factory calls `RegisterFactory` with its `FactoryInfo` and endpoint. Several factories may share an endpoint.
+2. The control plane calls `CreateInstance` on a factory, naming it with `factory_name`, and receives the instance's control and data endpoints.
 3. The control plane calls `Connect` on the instance with its upstreams' data endpoints. The instance then calls `Subscribe` on each upstream.
 4. `Start`, `Pause`, and `Reset` control the instance while it runs. `Reset` clears internal state, such as oscillator phases, without changing whether the instance is running.
 5. `Exit` shuts the instance down.
