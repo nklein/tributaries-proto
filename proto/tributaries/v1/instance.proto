@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package tributaries.v1;
 
+import "google/protobuf/timestamp.proto";
 import "tributaries/v1/port.proto";
 
 // Served for each instance. The control plane calls it.
@@ -30,6 +31,14 @@ enum RunState {
   RUN_STATE_PAUSED = 1;
   RUN_STATE_RUNNING = 2;
   RUN_STATE_EXITING = 3;
+}
+
+enum ConnectionState {
+  CONNECTION_STATE_UNSPECIFIED = 0;
+  // Not subscribed: trying to subscribe, or waiting to retry after a failure.
+  CONNECTION_STATE_CONNECTING = 1;
+  // Subscribed, with the stream open.
+  CONNECTION_STATE_CONNECTED = 2;
 }
 
 message Upstream {
@@ -71,11 +80,31 @@ message GetStatusRequest {
   string instance_id = 1;
 }
 
+// One upstream from the last Connect, and how its subscription is doing.
+message UpstreamStatus {
+  Upstream upstream = 1;
+  ConnectionState state = 2;
+  // When the most recent frame from this upstream arrived. Absent if none has.
+  google.protobuf.Timestamp last_frame_received = 3;
+}
+
+// One open Subscribe stream to this instance's output.
+message Subscriber {
+  // SubscribeRequest.subscriber_instance_id; empty if the subscriber didn't give one.
+  string instance_id = 1;
+  // The subscriber's address as the server sees it, such as "ipv4:127.0.0.1:52344".
+  string peer = 2;
+  google.protobuf.Timestamp subscribed_at = 3;
+}
+
 message GetStatusResponse {
   RunState state = 1;
-  repeated Upstream upstreams = 2;
+  // Every upstream from the last Connect, in the same order.
+  repeated UpstreamStatus upstreams = 2;
   // Entries in the most recent output frame.
   uint32 entry_count = 3;
+  // Every Subscribe stream currently open to this instance. Empty for sinks.
+  repeated Subscriber subscribers = 4;
 }
 
 message ExitRequest {

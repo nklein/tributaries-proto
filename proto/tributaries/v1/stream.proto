@@ -16,6 +16,9 @@ service StreamService {
 message SubscribeRequest {
   // The instance to subscribe to, for servers hosting several instances.
   string instance_id = 1;
+  // The subscribing instance's own ID, when the subscriber is an instance.
+  // The server lists it in GetStatus; it doesn't change what is sent.
+  string subscriber_instance_id = 2;
 }
 
 message SubscribeResponse {

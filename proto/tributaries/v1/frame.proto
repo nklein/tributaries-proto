@@ -24,14 +24,20 @@ message PairedEntry {
   repeated double values = 3;
 }
 
+// A pair may have a == b, such as an entity's distance to itself. A component
+// that pairs up entities should include these self-pairs, so that a frame with
+// one entity in it isn't empty.
 message PairedEntryList {
+  // True for KEY_KIND_PAIR_SYMMETRIC: each unordered pair appears once, with
+  // a.value <= b.value. False for KEY_KIND_PAIR_ASYMMETRIC: (a, b) and (b, a)
+  // appear separately.
   bool symmetric = 1;
   repeated PairedEntry entries = 2;
 
   option (buf.validate.message).cel = {
     id: "symmetric_pairs_ordered",
-    message: "symmetric pairs must have a.value < b.value",
-    expression: "!this.symmetric || this.entries.all(e, e.a.value < e.b.value)"
+    message: "symmetric pairs must have a.value <= b.value",
+    expression: "!this.symmetric || this.entries.all(e, e.a.value <= e.b.value)"
   };
 }
 
