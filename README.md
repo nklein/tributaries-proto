@@ -28,6 +28,7 @@ No separate add or remove messages exist, so a dropped frame can never leave a s
 The `PortType` declares what the entries look like:
 
 - `key_kind`: `SINGLE` (one ID per entry, such as a person), `PAIR_SYMMETRIC` (two IDs per entry where each unordered pair (a,b) appears once), such as distance between people), or `PAIR_ASYMMETRIC` (two IDs per entry where both (a,b) and (b,a) will be in the frame, such as the influence of one on another).
+  A pair may be (a,a), such as a person's distance to themselves. Components that pair up entities include these self-pairs, so that one person alone still gives a frame with one entry instead of an empty frame, which would mean nobody is there.
 - `dimension`: the number of values per entry, such as 1, 2, or 3.
 
 The `KEY_KIND_SINGLE` indicates the entries will be `Entry` values which contain a `Key` and a list of values.
@@ -75,9 +76,10 @@ A gRPC server routes calls by service name, so one port can serve only one `Fact
 
 1. The control plane starts, and each factory calls `RegisterFactory` with its `FactoryInfo` and endpoint. Several factories may share an endpoint.
 2. The control plane calls `CreateInstance` on a factory, naming it with `factory_name`, and receives the instance's control and data endpoints.
-3. The control plane calls `Connect` on the instance with its upstreams' data endpoints. The instance then calls `Subscribe` on each upstream.
+3. The control plane calls `Connect` on the instance with its upstreams' data endpoints. The instance then calls `Subscribe` on each upstream, giving its own ID as `subscriber_instance_id`.
 4. `Start`, `Pause`, and `Reset` control the instance while it runs. `Reset` clears internal state, such as oscillator phases, without changing whether the instance is running.
 5. `Configure` replaces an instance's configuration, even while it runs, and `GetConfiguration` reads it back.
+   `GetStatus` reports the run state, whether each upstream subscription is connected, and who is subscribed to the instance's output.
 6. `Exit` shuts the instance down.
 
 ### Configuration

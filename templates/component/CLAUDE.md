@@ -27,6 +27,8 @@ A component has three gRPC services to serve and one to call.
 
 4. **`StreamService`** (serve, if the component has an output)
    - `Subscribe` streams this instance's output frames to one subscriber until it disconnects or the instance exits. Any number of subscribers may be connected at once.
+   - Keep a record of each open stream, for `GetStatus`: the request's `subscriber_instance_id`, the peer address gRPC reports, and when it started. Remove it when the stream ends.
+   - When this instance subscribes to its own upstreams, set `subscriber_instance_id` to its own ID.
    - The shared-versus-per-instance choice applies here too. `data_endpoint` may equal `control_endpoint`.
 
 ## Instance behaviour
@@ -35,6 +37,7 @@ A component has three gRPC services to serve and one to call.
 - **`Reset`** clears internal state (for example, oscillator phases or filter history) without changing the run state.
 - **`Connect`** replaces the *entire* upstream list. Cancel subscriptions to upstreams that are no longer listed, and subscribe to new ones. An empty list disconnects. Reject a list whose length is outside the `upstreams` bounds, or whose `Upstream.port` doesn't match this component's `input` port, with `INVALID_ARGUMENT`.
 - **`Configure`** takes a JSON object that replaces the *entire* configuration; omitted fields revert to defaults. Accept it in any state except `EXITING`, and apply it while running without restarting, such as at the start of the next compute step. Parse and validate it before changing anything; reject invalid JSON, or configuration that fails the component's own schema, with `INVALID_ARGUMENT`, leaving the old configuration in place.
+- **`GetStatus`** reports the run state; each upstream from the last `Connect`, in order, with whether its subscription is `CONNECTED` or `CONNECTING` (including waiting to retry) and when its last frame arrived; the entry count of the last output frame; and every open subscriber stream.
 - **`GetConfiguration`** returns the configuration in effect, as a JSON object with defaults filled in, so that a UI can show it and send it back edited.
 - **`configuration_schema`:** if the component has settings, publish a JSON Schema for them in `FactoryInfo`, with `minimum`, `maximum`, `enum`, `default`, and `description` where they apply. Keep it in sync with what `Configure` accepts.
 - **`Exit`** responds first, then ends the instance's subscriber streams, cancels its upstream subscriptions, and frees its resources.
@@ -47,11 +50,12 @@ A component has three gRPC services to serve and one to call.
 Every frame must satisfy the following:
 
 - **Complete snapshot.** A frame lists every entry that exists *now*. An ID that is missing from a frame is gone. Never send partial or delta frames.
-- **`payload` is always set**, even when the list is empty. An empty list means "nothing is there", such as a distance adapter with only one person in view.
+- **`payload` is always set**, even when the list is empty. An empty list means "nothing is there", such as a distance adapter with no one in view.
 - **`seq`** increases by one per frame emitted by an instance. **`time`** is when the data was true (for example, the camera capture time), not when the frame was sent.
 - **Stable IDs.** Keep an entity's `Key.value` unchanged for as long as it exists. Pass input IDs through unchanged unless the component's purpose is to create new ones.
 - **Values:** each entry has exactly `dimension` values, as declared by the port.
-- **Pairs:** `KEY_KIND_PAIR_SYMMETRIC` lists each unordered pair once, with `a.value < b.value`, and sets `PairedEntryList.symmetric = true`. `KEY_KIND_PAIR_ASYMMETRIC` lists `(a, b)` and `(b, a)` separately.
+- **Pairs:** `KEY_KIND_PAIR_SYMMETRIC` lists each unordered pair once, with `a.value <= b.value`, and sets `PairedEntryList.symmetric = true`. `KEY_KIND_PAIR_ASYMMETRIC` lists `(a, b)` and `(b, a)` separately.
+- **Self-pairs:** a component that makes pairs from single entities, such as a distance adapter, includes `(a, a)` for each entity, such as a distance of 0. That way one entity alone gives a one-entry frame rather than an empty one, which would say nobody is there.
 - **Appearing and disappearing entities:** compare the IDs in consecutive input frames. Create state for new IDs, and delete state for missing ones.
 - **Validation:** run a protovalidate library on incoming and outgoing messages when one exists for this language. Drop an invalid incoming frame, log it, and keep the previous one.
 
@@ -76,3 +80,4 @@ Use standard gRPC status codes: `NOT_FOUND` for an unknown `instance_id`, `INVAL
 - Two subscribers, one of them artificially slow, both receive frames, and the fast one isn't slowed down.
 - Entities appear and disappear correctly when IDs come and go, including the transition to an empty frame.
 - `Pause`, `Start`, `Reset`, `Connect` (including rewiring while running), `Configure` (including while running), and `Exit` behave as described above.
+- `GetStatus` shows an upstream as `CONNECTING` while it's unreachable and `CONNECTED` once it's back, and lists subscribers as they come and go.
