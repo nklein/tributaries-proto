@@ -28,7 +28,8 @@ A component has three gRPC services to serve and one to call.
 4. **`StreamService`** (serve, if the component has an output)
    - `Subscribe` streams this instance's output frames to one subscriber until it disconnects or the instance exits. Any number of subscribers may be connected at once.
    - Keep a record of each open stream, for `GetStatus`: the request's `subscriber_instance_id`, the peer address gRPC reports, and when it started. Remove it when the stream ends.
-   - When this instance subscribes to its own upstreams, set `subscriber_instance_id` to its own ID.
+   - Send the response headers (initial metadata) as soon as the stream is accepted, before the first frame. A subscriber counts as connected once headers arrive, so a paused instance, which sends no frames, still shows its subscribers as `CONNECTED`.
+   - When this instance subscribes to its own upstreams, set `subscriber_instance_id` to its own ID. Report an upstream as `CONNECTED` once its response headers arrive.
    - The shared-versus-per-instance choice applies here too. `data_endpoint` may equal `control_endpoint`.
 
 ## Instance behaviour
