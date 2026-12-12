@@ -71,6 +71,14 @@ Use this language's idiomatic tools (threads, tasks, goroutines, async, actors, 
 - Control RPCs (`Start`, `Pause`, `Reset`, `Connect`, `Configure`, `Exit`) must return promptly. Signal the compute loop; don't wait for it to finish a step.
 - Use gRPC's non-blocking or async APIs where the language has them. Where it doesn't, isolate blocking calls in their own threads so they can only stall themselves.
 
+## Drawing IDs
+
+A component that draws IDs, such as a visualizer, colors each one as every other
+component does, so that an ID looks the same in every window. In HSV, the hue is the
+CRC-32 (the zlib and PNG one) of the ID's UTF-8 bytes, mod 360, in degrees; the
+saturation is 0.65; and the value is 0.95. Test that `d1` gives `#f28f55`, `w1`
+gives `#89f255`, and `w2` gives `#55d8f2`. See "Colors" in the protocol's README.
+
 ## Errors
 
 Use standard gRPC status codes: `NOT_FOUND` for an unknown `instance_id`, `INVALID_ARGUMENT` for bad requests or port mismatches, `RESOURCE_EXHAUSTED` for the instance limit, and `FAILED_PRECONDITION` for calls that are invalid in the current state, such as anything except `GetStatus` while `EXITING`. See <https://grpc.io/docs/guides/status-codes/>.
