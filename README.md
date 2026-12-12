@@ -90,6 +90,20 @@ An instance's configuration is a JSON object, such as an adapter's scaling weigh
 
 Only the newest frame matters. A server may skip frames for a subscriber that falls behind, and `seq` gaps are normal.
 
+## Colors
+
+Components that draw IDs color each one the same way, so that an ID looks the same
+in every window. In HSV:
+
+- **hue:** the CRC-32 of the ID's UTF-8 bytes, mod 360, in degrees. This is the
+  CRC-32 that zlib and PNG use: Python's `zlib.crc32`, Go's `hash/crc32.ChecksumIEEE`.
+- **saturation:** 0.65.
+- **value (brightness):** 0.95.
+
+For example, `d1` is hue 22°, `#f28f55`; `w1` is hue 100°, `#89f255`; and `w2` is
+hue 190°, `#55d8f2`. These come from rounding each RGB channel to the nearest of
+0 to 255. Test against them.
+
 ## Using this spec
 
 The module lives in the Buf Schema Registry as `buf.build/nklein/tributaries-proto`.
